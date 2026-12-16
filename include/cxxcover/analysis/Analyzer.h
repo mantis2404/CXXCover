@@ -7,7 +7,7 @@ namespace cxxcover {
 // Parses `inputPath` with Clang and walks its AST with a
 // RecursiveASTVisitor. This starter only proves the Clang Tooling plumbing
 // works: it prints the name of every function *definition* found in the
-// main file (see Visitor::VisitFunctionDecl in Instrumenter.cpp). Returns
+// main file (see Visitor::VisitFunctionDecl in src/analysis/Analyzer.cpp). Returns
 // false (after printing a diagnostic to stderr) on parse failure.
 //
 // This is a template, not a working `analyze` / `instrument` pipeline.

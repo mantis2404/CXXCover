@@ -1,4 +1,5 @@
-#include "cxxcover/Instrumenter.h"
+#include "cxxcover/Version.h"
+#include "cxxcover/analysis/Analyzer.h"
 
 #include <iostream>
 #include <string>
@@ -12,7 +13,8 @@ void printUsage() {
     std::cerr << "usage:\n"
               << "  cxxcover analyze <source>\n"
               << "  cxxcover instrument <source> -o <output>\n"
-              << "  cxxcover report <coverage-file> [--json]\n";
+              << "  cxxcover report <coverage-file> [--json]\n"
+              << "  cxxcover --version\n";
 }
 
 int runAnalyze(const std::string &source) {
@@ -96,6 +98,11 @@ int main(int argc, char **argv) {
             return 1;
         }
         return runReport(file, json);
+    }
+
+    if (command == "--version") {
+        std::cout << "cxxcover " << kVersion << "\n";
+        return 0;
     }
 
     if (command == "-h" || command == "--help") {

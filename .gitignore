@@ -1,0 +1,5 @@
+# Build output (cmake -B build)
+build/
+
+# Written by instrumented programs when they run
+coverage.dat

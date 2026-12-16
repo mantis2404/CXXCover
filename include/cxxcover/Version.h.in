@@ -1,0 +1,14 @@
+// Template: CMake turns this into build/generated/cxxcover/Version.h, filling
+// in the version from project(... VERSION x.y.z) in the top CMakeLists.txt.
+// Edit the version there, never here: one place, no drift.
+#pragma once
+
+namespace cxxcover {
+
+inline constexpr const char *kVersion = "@PROJECT_VERSION@";
+
+// Version of the coverage.dat format. Written on its first line and checked
+// by `report`, so a file from an incompatible build is rejected clearly.
+inline constexpr int kCoverageDataFormat = 1;
+
+} // namespace cxxcover

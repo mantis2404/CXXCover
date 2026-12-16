@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to cxxcover. The version lives in one place:
+`project(cxxcover VERSION x.y.z ...)` in the top-level `CMakeLists.txt`.
+
+Format: newest first. Sections: **Added**, **Changed**, **Fixed**.
+
+## [Unreleased]
+
+## [0.1.0] — 2026-12-16
+### Added
+- Learning notes in `docs/notes/` (index, big picture, glossary, decisions log).
+- `cxxcover --version`, from a generated `Version.h` (with the coverage.dat
+  format version).
+- `scripts/docker-shell.sh` and `scripts/build.sh`.
+- This changelog and a `.gitignore` (build/, coverage.dat).
+
+### Changed
+- Split the build into `cmake/LLVMToolchain.cmake`, `src/CMakeLists.txt` and
+  `runtime/CMakeLists.txt`. The Clang flags (`-stdlib=libstdc++`, `-fno-rtti`)
+  now apply only to Clang-using targets, not to the runtime library.
+- Moved the starter code into module folders: `src/cli/main.cpp`,
+  `src/analysis/Analyzer.cpp`, `include/cxxcover/analysis/Analyzer.h`.
+  Behavior unchanged.

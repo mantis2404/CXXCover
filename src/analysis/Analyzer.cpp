@@ -1,4 +1,4 @@
-#include "cxxcover/Instrumenter.h"
+#include "cxxcover/analysis/Analyzer.h"
 
 #include "clang/AST/ASTConsumer.h"
 #include "clang/AST/ASTContext.h"
