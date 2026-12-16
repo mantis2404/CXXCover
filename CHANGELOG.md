@@ -12,7 +12,10 @@ Format: newest first. Sections: **Added**, **Changed**, **Fixed**.
 - Learning notes in `docs/notes/` (index, big picture, glossary, decisions log).
 - `cxxcover --version`, from a generated `Version.h` (with the coverage.dat
   format version).
-- `scripts/docker-shell.sh` and `scripts/build.sh`.
+- `docker/Dockerfile`: `cxxcover-dev` image = course image + `libstdc++-13-dev`
+  (the course image has no libstdc++ headers, so nothing using Clang could compile).
+- `scripts/docker-shell.sh` (builds the image on first use, runs as your user,
+  accepts a command) and `scripts/build.sh`.
 - This changelog and a `.gitignore` (build/, coverage.dat).
 
 ### Changed

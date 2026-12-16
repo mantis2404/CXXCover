@@ -18,7 +18,7 @@ our code, and what goes wrong if you get it wrong.
 | # | File | Topic | Status |
 |---|---|---|---|
 | 00 | [00-big-picture.md](00-big-picture.md) | What coverage is, the 3-part pipeline, static vs dynamic, the 4 coverage types | done |
-| 01 | [01-environment-and-build.md](01-environment-and-build.md) | Module layout, CMake split, INTERFACE targets, ABI flags (libstdc++, RTTI), version header, Docker | build part done, Docker pending |
+| 01 | [01-environment-and-build.md](01-environment-and-build.md) | Module layout, CMake split, INTERFACE targets, ABI flags (libstdc++, RTTI), version header, Docker, runtime vs dev packages | done |
 | 02 | 02-clang-ast.md | Reading the AST: nodes, source locations, the SourceManager | planned |
 | 03 | 03-design.md | Statement definition, ids, runtime API, coverage.dat, "found" totals | planned |
 | 04 | 04-runtime.md | Probes, `atexit`, static init order, NOT_EVALUATED | planned |

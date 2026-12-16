@@ -53,3 +53,15 @@ flags were silently applied to it.
 **Decision:** don't move `Report.h` into `include/cxxcover/report/`; new report
 headers may go there.
 **Why:** the README names that exact path as the interface to implement.
+
+## D6 — Add libstdc++ headers with our own Dockerfile   (2026-12-16, Phase 0)
+**Decision:** `docker/Dockerfile` builds `cxxcover-dev` = course image +
+`libstdc++-13-dev`. `scripts/docker-shell.sh` uses it, builds it on first
+run, and runs as the host user with the repo mounted at `/work`.
+**Alternatives considered:** `apt-get install` in every throwaway container
+(lost on each exit); compiling with libc++ instead (ABI mismatch with
+`libclang-cpp.so`, which uses libstdc++); waiting for a fixed course image.
+**Why:** the course image can't compile anything with `-stdlib=libstdc++`.
+The original starter fails too. A Dockerfile in git makes the fix repeatable.
+**Consequences:** the grader's environment may differ from the course image;
+worth telling course staff that the starter doesn't build in the image as shipped.

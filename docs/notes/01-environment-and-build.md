@@ -131,7 +131,102 @@ The version is written only once, in `project(... VERSION 0.1.0)`. Running
 
 ---
 
-## Docker environment
-_To be filled in Phase 0: the image, mounting the repo with `-v`, why the
-container is removed after use (`--rm`), building inside it._
-Scripts: `scripts/docker-shell.sh` (open a shell), `scripts/build.sh` (build).
+## Docker: images, containers, mounts
+> Learned: 2026-12-16, Phase 0.
+
+**In one line:** an **image** is a frozen filesystem with a toolchain
+installed; a **container** is a running, throwaway copy of it.
+
+**Why it matters here:** the assignment needs one exact toolchain (LLVM/Clang 23
+with headers and `libclang-cpp.so` in `/opt/llvm23`). The image gives everyone,
+including the grader, the same one, whatever is installed on their own machine.
+
+**How we use it** (`scripts/docker-shell.sh`):
+```bash
+docker run --rm -it -u "$(id -u):$(id -g)" -v "$ROOT":/work -w /work cxxcover-dev bash
+```
+| Flag | Meaning |
+|---|---|
+| `--rm` | delete the container on exit; anything not under `/work` is lost |
+| `-it` | interactive terminal (left out when running a single command from a script) |
+| `-u $(id -u):$(id -g)` | run as *your* user id, so files written to `build/` are owned by you; without it they belong to the image's user (id 1001) |
+| `-v $ROOT:/work` | **bind mount**: the repo on your disk appears at `/work`; edits on either side are the same file |
+| `-w /work` | start in that folder |
+
+**Daily use:**
+```bash
+scripts/docker-shell.sh                    # shell inside the container
+scripts/docker-shell.sh scripts/build.sh   # just build, then exit
+```
+
+**Why mount instead of cloning inside the container (as the README says):**
+with `--rm`, a clone inside the container disappears on exit. With a mount, the
+code and `build/` stay on your disk, and you edit with your normal editor.
+
+**Gotcha: `permission denied ... docker.sock`.** The Docker daemon only accepts
+users in the `docker` group. After `sudo usermod -aG docker $USER`, programs
+that were already running don't get the new group until you log out and back
+in. Meanwhile, `sg docker -c "<command>"` runs one command with the group.
+Check with `id -nG` (your current groups) vs `getent group docker` (who is
+in the group).
+
+---
+
+## A library's runtime package vs its development package
+> Learned: 2026-12-16, Phase 0 (the image was missing headers).
+
+**In one line:** using a library needs two different things: the **shared
+library** (`.so`) when a program *runs*, and the **headers** (`.h`, `<string>`)
+when code is *compiled*. Linux distributions package them separately.
+
+| Package | Contains | Needed for |
+|---|---|---|
+| `libstdc++6` | `libstdc++.so.6` | running programs |
+| `libstdc++-13-dev` | `/usr/include/c++/13/` headers (`<string>`, `<vector>`, ...) | compiling programs |
+
+**What happened:** the course image had only `libstdc++6`. `cxxcover` must use
+`-stdlib=libstdc++` (see the ABI section above), so even `#include <string>`
+failed:
+```
+Analyzer.h:3:10: fatal error: 'string' file not found
+```
+The original starter failed the same way, so it was the image, not our code.
+
+**How we diagnosed it** (useful commands for any "header not found" error):
+```bash
+echo | clang++ -stdlib=libstdc++ -x c++ -E -v -   # prints the header search path
+ls /usr/include/c++/                              # are libstdc++ headers there?
+ldd /opt/llvm23/lib/libclang-cpp.so               # which C++ library does it load?
+nm -DC libclang-cpp.so | grep std::__cxx11        # __cxx11 = libstdc++ types, std::__1 = libc++
+```
+
+**The fix** (`docker/Dockerfile`): a small image built on top of the course image:
+```dockerfile
+FROM bnongpoh/llvm-23.dev:latest
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends libstdc++-13-dev \
+ && rm -rf /var/lib/apt/lists/*
+USER user
+```
+- `FROM`: start from the course image, unchanged.
+- `USER root`: installing packages needs root; switch back afterwards.
+- Version **13** matches the GCC files already in the image
+  (`/usr/lib/gcc/x86_64-linux-gnu/13`).
+- `rm -rf /var/lib/apt/lists/*`: delete the downloaded package index so the
+  image layer stays small.
+
+`scripts/docker-shell.sh` builds this `cxxcover-dev` image automatically the
+first time.
+
+**Gotcha:** the container sets `CXXFLAGS=-stdlib=libc++` in its environment.
+CMake adds that to every target, so the runtime library builds with libc++
+(the image default, which is fine). `cxxcover` adds `-stdlib=libstdc++` later
+on the command line, and the last flag wins.
+
+---
+
+## Phase 0 checkpoint (2026-12-16)
+- `scripts/docker-shell.sh scripts/build.sh` → builds, prints `cxxcover 0.1.0`
+- `build/cxxcover analyze examples/*.cpp` → lists every function in all 6 examples
+- README compile recipe (`clang++ -std=c++17 <prog>.cpp runtime/coverage_runtime.cpp -Iruntime`) works
+- `tests/run_examples.sh` fails at `instrument`, as expected (not written yet)
