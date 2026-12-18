@@ -6,6 +6,9 @@ All notable changes to cxxcover. The version lives in one place:
 Format: newest first. Sections: **Added**, **Changed**, **Fixed**.
 
 ## [Unreleased]
+### Added
+- `scripts/ast-dump.sh`: print a file's Clang AST, optionally one function.
+- Note 02 (reading the Clang AST) and an open-issues list in the notes index.
 
 ## [0.1.0] — 2026-12-16
 ### Added
