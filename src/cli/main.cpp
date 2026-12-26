@@ -1,5 +1,6 @@
 #include "cxxcover/Version.h"
 #include "cxxcover/analysis/Analyzer.h"
+#include "cxxcover/Report.h"
 
 #include <iostream>
 #include <string>
@@ -33,13 +34,14 @@ int runInstrument(const std::string &source, const std::string &output) {
 }
 
 int runReport(const std::string &file, bool json) {
-    // TODO: not implemented. Write src/Report.cpp (see README.md), add it
-    // to CMakeLists.txt, then call your loadCoverageReport/printJson/
-    // printHumanReadable here.
-    (void)file;
-    (void)json;
-    std::cerr << "cxxcover: report not implemented\n";
-    return 1;
+    CoverageReport report;
+    if (!loadCoverageReport(file, report))
+        return 1;                       // the error was already printed
+    if (json)
+        printJson(report);
+    else
+        printHumanReadable(report);
+    return 0;
 }
 
 } // namespace
