@@ -16,6 +16,14 @@
 
 namespace cxxcover {
 
-// TODO: declare your runtime API here.
+void on_function(unsigned id);
+void on_statement(unsigned id);
+bool on_decision(unsigned decision, bool value);
+bool on_condition(unsigned decision, unsigned condition, bool value);
+
+struct Init {
+    Init(unsigned num_functions, unsigned num_statements, unsigned num_decisions,
+         const unsigned *conditions_per_decision);
+};
 
 } // namespace cxxcover
