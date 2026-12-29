@@ -10,6 +10,7 @@
 #include "llvm/Support/raw_ostream.h"
 
 #include <fstream>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -37,14 +38,17 @@ bool isStatementUnder(const Stmt *parent, const Stmt *S) {
     return false;                                       // only a part of something
 }
 
-// Splits a decision into its conditions, left to right.
-void collectConditions(const Expr *E, std::vector<const Expr *> &out) {
+// Splits a decision into its conditions, left to right. Every && and || it
+// splits is added to `claimed`, so it isn't counted as a decision again.
+void collectConditions(const Expr *E, std::vector<const Expr *> &out,
+                       std::set<const Expr *> &claimed) {
     E = E->IgnoreParenImpCasts();               // look through ( ) and hidden conversions
     if (auto *B = dyn_cast<BinaryOperator>(E); B && B->isLogicalOp()) {
-        collectConditions(B->getLHS(), out);    // left side of && or ||
-        collectConditions(B->getRHS(), out);    // right side
+        claimed.insert(B);
+        collectConditions(B->getLHS(), out, claimed);      // left side of && or ||
+        collectConditions(B->getRHS(), out, claimed);      // right side
     } else if (auto *U = dyn_cast<UnaryOperator>(E); U && U->getOpcode() == UO_LNot) {
-        collectConditions(U->getSubExpr(), out);   // what's behind the !
+        collectConditions(U->getSubExpr(), out, claimed);  // what's behind the !
     } else {
         out.push_back(E);                       // can't be split: this is a condition
     }
@@ -82,6 +86,17 @@ public:
     bool VisitForStmt(ForStmt *F)     { addDecision(F->getCond()); return true; }
     bool VisitDoStmt(DoStmt *D)       { addDecision(D->getCond()); return true; }
 
+    bool VisitConditionalOperator(ConditionalOperator *C) {
+        addDecision(C->getCond());        // the part before the ?
+        return true;
+    }
+
+    bool VisitBinaryOperator(BinaryOperator *B) {
+        if (B->isLogicalOp() && !Claimed.count(B))
+            addDecision(B);               // a standalone && or ||
+        return true;
+    }
+
 private:
     void addDecision(const Expr *cond) {
         if (!cond)
@@ -89,7 +104,7 @@ private:
         if (!SM.isInMainFile(cond->getBeginLoc()))
             return;                               // came from a header
         std::vector<const Expr *> conditions;
-        collectConditions(cond, conditions);      // fills the list
+        collectConditions(cond, conditions, Claimed);   // fills the list
         Model.decisions.push_back({SM.getExpansionLineNumber(cond->getBeginLoc()),
                                    (unsigned)conditions.size()});
     }
@@ -97,6 +112,7 @@ private:
     ASTContext &Ctx;
     SourceManager &SM;
     SourceModel &Model;
+    std::set<const Expr *> Claimed;     // && and || that already belong to a decision
 };
 
 class Consumer : public ASTConsumer {
