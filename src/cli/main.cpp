@@ -19,9 +19,14 @@ void printUsage() {
 }
 
 int runAnalyze(const std::string &source) {
-    // TODO: walkFunctionDecls only finds functions. Extend it (or replace
-    // it) so analysis also covers statements, decisions, and conditions.
-    return walkFunctionDecls(source) ? 0 : 1;
+    SourceModel model;
+    if (!analyzeFile(source, model))
+        return 1;
+    std::cout << "functions: " << model.functions.size() << "\n";
+    for (size_t id = 0; id < model.functions.size(); id++)
+        std::cout << "  [" << id << "] " << model.functions[id].name
+                  << " (line " << model.functions[id].line << ")\n";
+    return 0;
 }
 
 int runInstrument(const std::string &source, const std::string &output) {

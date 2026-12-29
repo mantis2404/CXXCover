@@ -1,22 +1,14 @@
 #pragma once
 
+#include "cxxcover/analysis/Model.h"
+
 #include <string>
 
 namespace cxxcover {
 
-// Parses `inputPath` with Clang and walks its AST with a
-// RecursiveASTVisitor. This starter only proves the Clang Tooling plumbing
-// works: it prints the name of every function *definition* found in the
-// main file (see Visitor::VisitFunctionDecl in src/analysis/Analyzer.cpp). Returns
-// false (after printing a diagnostic to stderr) on parse failure.
-//
-// This is a template, not a working `analyze` / `instrument` pipeline.
-// Identifying executable statements, decisions, and conditions; assigning
-// them ids; rewriting the source to insert coverage probes; and producing
-// a still-compilable instrumented .cpp file are all your design. See
-// README.md for the exact, non-negotiable input/output contract each CLI
-// command must satisfy -- everything between those fixed points is yours
-// to build.
-bool walkFunctionDecls(const std::string &inputPath);
+// Parses `inputPath` with Clang, walks its AST, and fills `model` with what
+// it finds in the main file (not in #included headers). Returns false, after
+// printing an error to stderr, if the file can't be opened or parsed.
+bool analyzeFile(const std::string &inputPath, SourceModel &model);
 
 } // namespace cxxcover
