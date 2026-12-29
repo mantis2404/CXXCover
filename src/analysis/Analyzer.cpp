@@ -12,6 +12,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 using namespace clang;
 
@@ -34,6 +35,19 @@ bool isStatementUnder(const Stmt *parent, const Stmt *S) {
     if (auto *D = dyn_cast<DoStmt>(parent))
         return S == D->getBody();
     return false;                                       // only a part of something
+}
+
+// Splits a decision into its conditions, left to right.
+void collectConditions(const Expr *E, std::vector<const Expr *> &out) {
+    E = E->IgnoreParenImpCasts();               // look through ( ) and hidden conversions
+    if (auto *B = dyn_cast<BinaryOperator>(E); B && B->isLogicalOp()) {
+        collectConditions(B->getLHS(), out);    // left side of && or ||
+        collectConditions(B->getRHS(), out);    // right side
+    } else if (auto *U = dyn_cast<UnaryOperator>(E); U && U->getOpcode() == UO_LNot) {
+        collectConditions(U->getSubExpr(), out);   // what's behind the !
+    } else {
+        out.push_back(E);                       // can't be split: this is a condition
+    }
 }
 
 class Visitor : public RecursiveASTVisitor<Visitor> {
@@ -63,7 +77,23 @@ public:
         return true;
     }
 
+    bool VisitIfStmt(IfStmt *I)       { addDecision(I->getCond()); return true; }
+    bool VisitWhileStmt(WhileStmt *W) { addDecision(W->getCond()); return true; }
+    bool VisitForStmt(ForStmt *F)     { addDecision(F->getCond()); return true; }
+    bool VisitDoStmt(DoStmt *D)       { addDecision(D->getCond()); return true; }
+
 private:
+    void addDecision(const Expr *cond) {
+        if (!cond)
+            return;                               // for (;;) has no condition
+        if (!SM.isInMainFile(cond->getBeginLoc()))
+            return;                               // came from a header
+        std::vector<const Expr *> conditions;
+        collectConditions(cond, conditions);      // fills the list
+        Model.decisions.push_back({SM.getExpansionLineNumber(cond->getBeginLoc()),
+                                   (unsigned)conditions.size()});
+    }
+
     ASTContext &Ctx;
     SourceManager &SM;
     SourceModel &Model;

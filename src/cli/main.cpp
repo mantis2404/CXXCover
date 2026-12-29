@@ -29,6 +29,10 @@ int runAnalyze(const std::string &source) {
     std::cout << "statements: " << model.statements.size() << "\n";
     for (size_t id = 0; id < model.statements.size(); id++)
         std::cout << "  [" << id << "] line " << model.statements[id].line << "\n";
+    std::cout << "decisions: " << model.decisions.size() << "\n";
+    for (size_t id = 0; id < model.decisions.size(); id++)
+        std::cout << "  [" << id << "] line " << model.decisions[id].line
+                  << " (conditions: " << model.decisions[id].num_conditions << ")\n";
     return 0;
 }
 
