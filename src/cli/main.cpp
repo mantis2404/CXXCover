@@ -26,6 +26,9 @@ int runAnalyze(const std::string &source) {
     for (size_t id = 0; id < model.functions.size(); id++)
         std::cout << "  [" << id << "] " << model.functions[id].name
                   << " (line " << model.functions[id].line << ")\n";
+    std::cout << "statements: " << model.statements.size() << "\n";
+    for (size_t id = 0; id < model.statements.size(); id++)
+        std::cout << "  [" << id << "] line " << model.statements[id].line << "\n";
     return 0;
 }
 

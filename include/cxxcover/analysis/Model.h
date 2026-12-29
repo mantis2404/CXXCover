@@ -10,8 +10,13 @@ struct FunctionInfo {
     unsigned line;       // where it is in the source file
 };
 
+struct StatementInfo {
+    unsigned line;
+};
+
 struct SourceModel {
     std::vector<FunctionInfo> functions;    // functions[id] = info about that function
+    std::vector<StatementInfo> statements;  // statements[id] = info about that statement
 };
 
 } // namespace cxxcover

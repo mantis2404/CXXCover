@@ -2,6 +2,7 @@
 
 #include "clang/AST/ASTConsumer.h"
 #include "clang/AST/ASTContext.h"
+#include "clang/AST/ParentMapContext.h"
 #include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/Frontend/CompilerInstance.h"
 #include "clang/Frontend/FrontendAction.h"
@@ -18,9 +19,26 @@ namespace cxxcover {
 
 namespace {
 
+// True if S stands as a statement of its own directly under `parent`.
+bool isStatementUnder(const Stmt *parent, const Stmt *S) {
+    if (isa<CompoundStmt>(parent))
+        return true;                                    // directly inside { }
+    if (auto *I = dyn_cast<IfStmt>(parent))
+        return S == I->getThen() || S == I->getElse();  // unbraced if / else body
+    if (auto *W = dyn_cast<WhileStmt>(parent))
+        return S == W->getBody();
+    if (auto *F = dyn_cast<ForStmt>(parent))
+        return S == F->getBody();
+    if (auto *R = dyn_cast<CXXForRangeStmt>(parent))    // for (int x : list)
+        return S == R->getBody();
+    if (auto *D = dyn_cast<DoStmt>(parent))
+        return S == D->getBody();
+    return false;                                       // only a part of something
+}
+
 class Visitor : public RecursiveASTVisitor<Visitor> {
 public:
-    Visitor(ASTContext &Ctx, SourceModel &M) : SM(Ctx.getSourceManager()), Model(M) {}
+    Visitor(ASTContext &C, SourceModel &M) : Ctx(C), SM(C.getSourceManager()), Model(M) {}
 
     bool VisitFunctionDecl(FunctionDecl *FD) {
         if (!FD->doesThisDeclarationHaveABody())
@@ -33,7 +51,20 @@ public:
         return true;
     }
 
+    bool VisitStmt(Stmt *S) {
+        if (isa<CompoundStmt>(S) || isa<NullStmt>(S))
+            return true;                          // { } and a lone ; don't count
+        if (!SM.isInMainFile(S->getBeginLoc()))
+            return true;                          // came from a header
+        auto parents = Ctx.getParents(*S);
+        const Stmt *parent = parents.empty() ? nullptr : parents[0].get<Stmt>();
+        if (parent && isStatementUnder(parent, S))
+            Model.statements.push_back({SM.getExpansionLineNumber(S->getBeginLoc())});
+        return true;
+    }
+
 private:
+    ASTContext &Ctx;
     SourceManager &SM;
     SourceModel &Model;
 };
